@@ -1,6 +1,5 @@
 # Developer's Notes 📝
 
----
 ## Starting with the Backend ⚙️
 I started working on the backend first. At the beginning, I wanted to jump straight into building the chess board, but I quickly realized that I couldn't add actual chess pieces to it—I could only add plain strings. I knew that using raw strings would cause a lot of trouble and messy logic later on, so I had to rethink my approach and build proper piece objects first.
 

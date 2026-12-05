@@ -1,10 +1,10 @@
-WHITE = 1
-BLACK = 2
+WHITE = "white"
+BLACK = "black"
 
 class Piece:
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         # color indicates the color black or white, row and column indicate the position
-        if color != 1 and color != 2:
+        if color != "white" and color != "black":
             raise ValueError("Piece: invalid color!")
         elif row < 0 or row >= 8:
             raise ValueError("Piece: invalid row!")
@@ -32,7 +32,7 @@ class Piece:
 
 # King piece, extends Piece
 class King(Piece):
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         super().__init__(color, row, col, board)
 
     def __str__(self):
@@ -50,7 +50,7 @@ class King(Piece):
 
 # Queen piece, extends Piece
 class Queen(Piece):
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         super().__init__(color, row, col, board)
 
     def __str__(self):
@@ -67,7 +67,7 @@ class Queen(Piece):
 
 # Bishop piece, extends Piece
 class Bishop(Piece):
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         super().__init__(color, row, col, board)
 
     def __str__(self):
@@ -80,7 +80,7 @@ class Bishop(Piece):
         return abs(self.row - dest_row) == abs(self.col - dest_col)
 
 class Rook(Piece):
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         super().__init__(color, row, col, board)
 
     def __str__(self):
@@ -93,7 +93,7 @@ class Rook(Piece):
         return self.row == dest_row or self.col == dest_col
 
 class Knight(Piece):
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         super().__init__(color, row, col, board)
 
     def __str__(self):
@@ -106,7 +106,7 @@ class Knight(Piece):
         return self.row - dest_row == 2 and self.col - dest_col == 1
 
 class Pawn(Piece):
-    def __init__(self, color: int, row: int, col: int, board):
+    def __init__(self, color: str, row: int, col: int, board):
         super().__init__(color, row, col, board)
 
     def __str__(self):
@@ -138,3 +138,12 @@ class Pawn(Piece):
 
         else:
             raise ValueError("Piece: did not assign color!")
+
+    def promotion(self):
+        if self.row == 7:
+            # record position
+            row = self.row
+            col = self.col
+            new_piece = Queen(self.color, row, col, self.board)
+
+            self.board.set_piece(row, col, new_piece)
