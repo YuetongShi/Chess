@@ -22,6 +22,27 @@ I am very strict about blocking bad inputs right at the start (like checking `co
 ## Avoiding Circular Imports & Python's Magic 🦆
 While building `Piece` and `ChessBoard`, I ran into a classic design question: how does a `Piece` check the `Board` for obstacles without causing a circular import crash?
 
-* **No mutual imports:** Unlike Java, importing `ChessBoard` inside `piece.py` while `chess_board.py` imports `Piece` triggers an immediate `ImportError`.
+* **No mutual imports:** Unlike Java, importing `ChessBoard` inside `piece.py` while `chessboard.py` imports `Piece` triggers an immediate `ImportError`.
 * **Pass the object, not the class:** I realized I don't need to import `ChessBoard` inside `piece.py` at all! Since the `Board` already exists at runtime when pieces are created or moved, I can just pass the `board` instance straight into `Piece` (e.g., `self.board`) and call `self.board.get_piece()` directly.
 * **Dynamic typing magic:** Coming from Java, it feels wild that Python lets you call methods on an object without declaring its class upfront. As long as the object passed in at runtime actually has `get_piece()`, Python just runs it. To keep my strict validation rules, I just check `hasattr(board, "get_piece")` at the start instead of importing the class!
+
+---
+## Choosing Readability Over Numbers in the Database 🗄️
+When I started setting up the SQLite database, I originally tried using numbers (like `1` and `2` for colors, or `0` and `1` for booleans) to represent piece data. However, I quickly realized that readability took a nosedive. Once there is a lot of data in the table, staring at raw numbers just confuses my brain and makes debugging way harder.
+
+* **Switching to clear strings:** I decided to store actual readable names instead—using `'WHITE'` and `'BLACK'` for colors, `'True'` and `'False'` for `has_moved` (mapped with a simple dictionary), and `'A1'`-style coordinates instead of raw row/column numbers.
+* **Database-level checks:** Even with strings, I still kept strict `CHECK` constraints in the SQL table (like `color IN ('WHITE', 'BLACK')`) so invalid text can never sneak in. Being able to open the database and immediately understand every row at a glance is a worth way more than saving a few bytes.
+
+--
+## Batch Inserting with Python's `executemany()` ⚡
+Coming from writing raw SQL manually in PostgreSQL where you have to type out values one by one, discovering Python's `cursor.executemany()` felt like magic. 
+
+* **Clean and fast:** I can just generate all 32 starting pieces using a simple Python loop into a list of tuples, and pass the whole list straight into `executemany()`. Python automatically handles all the formatting, quotes, and `None`-to-`NULL` conversions in one shot.
+* **Safe resets:** I also added a `DELETE FROM pieces` step right before inserting so that restarting a game clears out the old board instead of duplicating the 32 pieces.
+
+## Tracking Pieces Instead of Move History ♟️
+When designing the database, my first instinct was to record a log of every single move made in the game. However, I quickly realized that a move-by-move history table creates way too many headaches for complex chess rules:
+
+* **Castling confusion:** Every time a player tries to castle, the backend would have to scan backward through the entire move history just to check if the King or Rook ever moved—and it is way too easy to accidentally mix up the two Rooks!
+* **Pawn promotion edge cases:** Tracking pawns that promote into Queens or Knights through a pure move log adds even more messy edge cases to trace.
+* **Piece-centric state:** Switching to tracking the 32 individual pieces directly (with `initial_position`, `current_position`, `has_moved`, and `last_move` right on each piece's row) makes checking castling and board state instant and foolproof.
