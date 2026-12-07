@@ -131,7 +131,7 @@ def get_last_move(current_position: str, db_path: str = "chess_storage.db") -> i
         return row[0]
 
 
-# Get whether the piece has moved ('True' or 'False') by its current position
+# Get whether the piece has moved ('True' or 'False') by its current position, use to_grid_data beforehand!
 def get_has_moved(current_position: str, db_path: str = "chess_storage.db") -> bool:
     if len(current_position) != 2:
         raise ValueError("Storage: Invalid current position!")

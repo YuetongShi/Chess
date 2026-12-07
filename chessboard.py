@@ -5,10 +5,7 @@ class ChessBoard:
 
     def __init__(self):
         # square is a 2D list of Piece, starting from index 0, (0,0) for A1, (0, 1) for B1, None for empty
-        self.square = []
-        for i in range(8):
-            for j in range(8):
-                self.square[i][j] = None
+        self.square = [[None for _ in range(8)] for _ in range(8)]
 
     # Initialize by filling the board at the start of the game
     def fill_board(self) -> None:
@@ -28,9 +25,9 @@ class ChessBoard:
         self.square[7][7] = Rook("black", 7, 7, self)
 
         # Knight, B1 and G1 for white
-        self.square[0][1] = Knight("white", 0, 2, self)
-        self.square[7][1] = Knight("black", 0, 6, self)
-        self.square[0][6] = Knight("white", 7, 2, self)
+        self.square[0][1] = Knight("white", 0, 1, self)
+        self.square[7][1] = Knight("black", 7, 1, self)
+        self.square[0][6] = Knight("white", 0, 6, self)
         self.square[7][6] = Knight("black", 7, 6, self)
 
         # Bishop, C1 and F1 for white
@@ -55,7 +52,7 @@ class ChessBoard:
     def set_piece(self, row, col, value) -> None:
         self.square[row][col] = value
 
-    def get_pieces(self, color: int) -> list[Piece]:
+    def get_pieces(self, color: str) -> list[Piece]:
         # Get all the pieces on the board of a given color
         pieces = []
         for i in range(8):
@@ -63,7 +60,6 @@ class ChessBoard:
                 piece = self.square[i][j]
                 if piece is not None and piece.color == color:
                     pieces.append(piece)
-            return pieces
 
         return pieces
 

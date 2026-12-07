@@ -62,6 +62,13 @@ Implementing `promotion()` was a great reminder that keeping in-memory state (`B
 * **Delete before insert (`remove` -> `insert`):** In memory, `board.set_piece()` simply overwrites the pawn object at that square. In SQLite, however, `remove_existing_piece()` deletes rows matching `current_position`. Calling `insert_new_piece()` *before* `remove_existing_piece()` temporarily creates two rows sharing the same square—causing the subsequent delete to wipe out both the old pawn and the newly promoted queen! Always remove the pawn first, then insert the promoted piece.
 
 ---
+## The "Impostor Rook" Castling Edge Case 🏰🕵️
+While reviewing `is_valid_castling()`, I stumbled across a sneaky edge case: checking `isinstance(rook, Rook)` and `has_moved == False` at the corner square (`A1`/`H1` or `A8`/`H8`) isn't quite enough on its own.
+
+* **The loophole:** If the original rook gets captured and a pawn later promotes into a brand-new `Rook` on that corner square, its `has_moved` flag in SQLite defaults to `False`—even if it belongs to the opponent! Because the old csv version can only promote to Queen.
+* **The fix:** Added an explicit color match (`rook.get_color() == target_piece.get_color()`) right after checking the piece type. Combined with `is_visible()` checking the full span between the King and the corner Rook (covering all three squares on queenside castling), the castling validation is now completely airtight.
+
+---
 ## Never Blindly Trust AI-Generated Code 🤖⚠️
 Never paste AI-generated code into your codebase without reading and verifying every single line against your own project conventions first.
 

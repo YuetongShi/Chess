@@ -24,9 +24,9 @@ class Piece:
         raise NotImplementedError("Override in subclass")
 
     def remove_piece(self):
+        self.board.set_piece(self.row, self.col, None)
         self.row = -1
         self.col = -1
-        self.board.set_piece(self.row, self.col, None)
         return self
 
     def get_color(self):
@@ -47,8 +47,13 @@ class King(Piece):
         if abs(self.row - dest_row) <= 1 and abs(self.col - dest_col) <= 1:
             return True
 
-        # Otherwise, not a valid move
-        return False
+        castling = (
+            ("white", 0, 6),  # G1
+            ("white", 0, 2),  # C1
+            ("black", 7, 6),  # G8
+            ("black", 7, 2),  # C8
+        )
+        return (self.color, dest_row, dest_col) in castling
 
 # Queen piece, extends Piece
 class Queen(Piece):
@@ -105,7 +110,7 @@ class Knight(Piece):
         if abs(self.row - dest_row) == 1 and abs(self.col - dest_col) == 2:
             return True
 
-        return self.row - dest_row == 2 and self.col - dest_col == 1
+        return abs(self.row - dest_row) == 2 and abs(self.col - dest_col) == 1
 
 class Pawn(Piece):
     def __init__(self, color: str, row: int, col: int, board):
@@ -120,19 +125,19 @@ class Pawn(Piece):
 
         # White pawn go from 2 to 8, two-step move allowed at 2
         if self.color == WHITE:
-            if self.row == dest_row - 1 and self.col == dest_col:
+            if self.row == dest_row - 1 and self.col == dest_col and target is None:
                 return True
-            elif self.row == 2 and self.row == dest_row - 2 and self.col == dest_col:
+            elif self.row == 1 and self.row == dest_row - 2 and self.col == dest_col and target is None:
                 return True
 
             # Special case for captures
-            return self.row == dest_row - 1 and abs(self.col - dest_col == 1) and target is not None
+            return self.row == dest_row - 1 and abs(self.col - dest_col) == 1 and target is not None
 
         # Black pawn go from 7 to 1, two-step move allowed at 7
         elif self.color == BLACK:
-            if self.row == dest_row + 1 and self.col == dest_col:
+            if self.row == dest_row + 1 and self.col == dest_col and target is None:
                 return True
-            elif self.row == 7 and self.row == dest_row + 2 and self.col == dest_col:
+            elif self.row == 6 and self.row == dest_row + 2 and self.col == dest_col and target is None:
                 return True
 
             # Special case for captures
@@ -142,12 +147,12 @@ class Pawn(Piece):
             raise ValueError("Piece: did not assign color!")
 
     def promotion(self, new_piece_type):
-        if (self.row ==  7 and self.color == "white") or (self.row == 0 and self.color == "black"):
+        if (self.row == 7 and self.color == "white") or (self.row == 0 and self.color == "black"):
             # record position
             row = self.row
             col = self.col
             if new_piece_type == "King":
-                raise Exception("King cannot be the result of promotion!")
+                raise ValueError("Piece: King cannot be the result of promotion!")
             elif new_piece_type == "Queen":
                 new_piece = Queen(self.color, row, col, self.board)
             elif new_piece_type == "Bishop":
