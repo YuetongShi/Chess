@@ -2,7 +2,6 @@ import sqlite3
 
 piece_names = ['Rook', 'Knight', 'Bishop', 'Queen', 'King', 'Bishop', 'Knight', 'Rook']
 grid_letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
-bool_map = {'True': True, 'False': False}
 letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
 # 1. Convert axis to grid data, for example: (0,0) to A1, (5, 2) to F3
@@ -39,14 +38,14 @@ def initialize_board(db_path: str = "chess_storage.db"):
             # White back rank (row 0) & pawns (row 1)
             w_back = to_grid_data(0, col)
             w_pawn = to_grid_data(1, col)
-            initial_pieces.append((piece_names[col], 'WHITE', w_back, None, w_back, 'False', 0))
-            initial_pieces.append(('Pawn', 'WHITE', w_pawn, None, w_pawn, 'False', 0))
+            initial_pieces.append((piece_names[col], 'white', w_back, None, w_back, 'False', 0))
+            initial_pieces.append(('Pawn', 'white', w_pawn, None, w_pawn, 'False', 0))
 
             # Black back rank (row 7) & pawns (row 6)
             b_back = to_grid_data(7, col)
             b_pawn = to_grid_data(6, col)
-            initial_pieces.append((piece_names[col], 'BLACK', b_back, None, b_back, 'False', 0))
-            initial_pieces.append(('Pawn', 'BLACK', b_pawn, None, b_pawn, 'False', 0))
+            initial_pieces.append((piece_names[col], 'black', b_back, None, b_back, 'False', 0))
+            initial_pieces.append(('Pawn', 'black', b_pawn, None, b_pawn, 'False', 0))
 
         # 4. Insert all 32 rows at once
         cursor.executemany("""
@@ -56,7 +55,7 @@ def initialize_board(db_path: str = "chess_storage.db"):
 
 # Add a piece to the board, mostly used for promotion, different from add_piece
 def insert_new_piece(piece_info: list, db_path: str = "chess_storage.db"):
-    # piece_info is a list consisting of name, color and initial position
+    # piece_info is a list consisting of name, color and initial position [name, color, position]
     if len(piece_info) != 3:
         raise ValueError('Storage: Piece info must have exactly 3 elements to be inserted')
 
@@ -85,8 +84,69 @@ def remove_existing_piece(position: str, db_path: str = "chess_storage.db"):
         cursor.execute("""
             DELETE FROM pieces
             WHERE current_position = ?
-        """, (position,))
+        """, [position])
 
         # Fail fast if no piece was actually at that position
         if cursor.rowcount == 0:
             raise ValueError(f"Storage: No piece found at position '{position}' to remove!")
+
+# Update a piece's position and move status after a standard move, last_move is the current round number
+def update_move(old_position: str, new_position: str, last_move: int, db_path: str = "chess_storage.db"):
+    if len(old_position) != 2 or len(new_position) != 2:
+        raise ValueError("Storage: Invalid position!")
+
+    with sqlite3.connect(db_path) as connector:
+        cursor = connector.cursor()
+        cursor.execute("""
+            UPDATE pieces
+            SET previous_position = current_position,
+                current_position = ?,
+                has_moved = 'True',
+                last_move = ?
+            WHERE current_position = ?
+        """, [new_position, last_move, old_position])
+
+        # Fail fast if no piece existed at old_position
+        if cursor.rowcount == 0:
+            raise ValueError("Storage: No piece found!")
+
+# Get the turn number of the piece's last move by its current position
+def get_last_move(current_position: str, db_path: str = "chess_storage.db") -> int:
+    if len(current_position) != 2:
+        raise ValueError(f"Storage: Invalid current position '{current_position}'!")
+
+    with sqlite3.connect(db_path) as connector:
+        cursor = connector.cursor()
+        cursor.execute("""
+            SELECT last_move
+            FROM pieces
+            WHERE current_position = ?
+        """, [current_position])
+        row = cursor.fetchone()
+
+        # The square is empty
+        if row is None:
+            raise ValueError(f"Storage: No piece found at position '{current_position}'!")
+
+        return row[0]
+
+
+# Get whether the piece has moved ('True' or 'False') by its current position
+def get_has_moved(current_position: str, db_path: str = "chess_storage.db") -> bool:
+    if len(current_position) != 2:
+        raise ValueError("Storage: Invalid current position!")
+
+    with sqlite3.connect(db_path) as connector:
+        cursor = connector.cursor()
+        cursor.execute("""
+            SELECT has_moved
+            FROM pieces
+            WHERE current_position = ?
+        """, [current_position])
+        row = cursor.fetchone()
+
+        # If the square is empty, raise error
+        if row is None:
+            raise ValueError("Storage: No piece found!")
+
+        return row[0] == 'True'

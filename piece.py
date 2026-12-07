@@ -1,3 +1,5 @@
+import storage
+
 WHITE = "white"
 BLACK = "black"
 
@@ -139,11 +141,27 @@ class Pawn(Piece):
         else:
             raise ValueError("Piece: did not assign color!")
 
-    def promotion(self):
-        if self.row == 7:
+    def promotion(self, new_piece_type):
+        if (self.row ==  7 and self.color == "white") or (self.row == 0 and self.color == "black"):
             # record position
             row = self.row
             col = self.col
-            new_piece = Queen(self.color, row, col, self.board)
+            if new_piece_type == "King":
+                raise Exception("King cannot be the result of promotion!")
+            elif new_piece_type == "Queen":
+                new_piece = Queen(self.color, row, col, self.board)
+            elif new_piece_type == "Bishop":
+                new_piece = Bishop(self.color, row, col, self.board)
+            elif new_piece_type == "Rook":
+                new_piece = Rook(self.color, row, col, self.board)
+            elif new_piece_type == "Knight":
+                new_piece = Knight(self.color, row, col, self.board)
+            else:
+                raise ValueError("Piece: invalid piece!")
 
+            # Remove pawn first
+            storage.remove_existing_piece(storage.to_grid_data(self.row, self.col))
+            # Add promoted piece after that
             self.board.set_piece(row, col, new_piece)
+            info = [new_piece_type, self.color, storage.to_grid_data(self.row, self.col)]
+            storage.insert_new_piece(info)

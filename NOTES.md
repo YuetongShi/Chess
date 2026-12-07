@@ -33,7 +33,7 @@ When I started setting up the SQLite database, I originally tried using numbers 
 * **Switching to clear strings:** I decided to store actual readable names instead—using `'WHITE'` and `'BLACK'` for colors, `'True'` and `'False'` for `has_moved` (mapped with a simple dictionary), and `'A1'`-style coordinates instead of raw row/column numbers.
 * **Database-level checks:** Even with strings, I still kept strict `CHECK` constraints in the SQL table (like `color IN ('WHITE', 'BLACK')`) so invalid text can never sneak in. Being able to open the database and immediately understand every row at a glance is a worth way more than saving a few bytes.
 
---
+---
 ## Batch Inserting with Python's `executemany()` ⚡
 Coming from writing raw SQL manually in PostgreSQL where you have to type out values one by one, discovering Python's `cursor.executemany()` felt like magic. 
 
@@ -46,3 +46,24 @@ When designing the database, my first instinct was to record a log of every sing
 * **Castling confusion:** Every time a player tries to castle, the backend would have to scan backward through the entire move history just to check if the King or Rook ever moved—and it is way too easy to accidentally mix up the two Rooks!
 * **Pawn promotion edge cases:** Tracking pawns that promote into Queens or Knights through a pure move log adds even more messy edge cases to trace.
 * **Piece-centric state:** Switching to tracking the 32 individual pieces directly (with `initial_position`, `current_position`, `has_moved`, and `last_move` right on each piece's row) makes checking castling and board state instant and foolproof.
+
+---
+## Refactoring `update_piece` into `update_move` 🔄
+While migrating the CSV update logic to SQLite, I realized a generic `update_piece` function taking a 4-element list (`[prev, new_cur, has_moved, last_move]`) was unnecessarily clunky and error-prone. Since insertion and deletion already have their own dedicated functions (`insert_new_piece` and `remove_existing_piece`), the only modification an existing piece ever undergoes is making a move.
+
+* **Self-explanatory API:** I simplified the function signature to `update_move(old_position, new_position, last_move)`.
+* **Atomic state rollover:** Instead of forcing the caller to calculate and pass `previous_position` and `'True'` manually, SQLite handles it atomically in a single `UPDATE` statement (`SET previous_position = current_position, current_position = ?, has_moved = 'True', last_move = ?`). This completely eliminates state desync bugs.
+
+---
+## Pawn Promotion & Operation Ordering Traps 👑🐛
+Implementing `promotion()` was a great reminder that keeping in-memory state (`Board`) and database state (`SQLite`) in sync requires strict operation ordering:
+
+* **Color-aware promotion ranks:** White and black pawns promote on opposite edges of the board (`row == 7` vs. `row == 0`). Checking both explicitly prevents black pawns from getting stuck at the finish line.
+* **Delete before insert (`remove` -> `insert`):** In memory, `board.set_piece()` simply overwrites the pawn object at that square. In SQLite, however, `remove_existing_piece()` deletes rows matching `current_position`. Calling `insert_new_piece()` *before* `remove_existing_piece()` temporarily creates two rows sharing the same square—causing the subsequent delete to wipe out both the old pawn and the newly promoted queen! Always remove the pawn first, then insert the promoted piece.
+
+---
+## Never Blindly Trust AI-Generated Code 🤖⚠️
+Never paste AI-generated code into your codebase without reading and verifying every single line against your own project conventions first.
+
+* **AI amnesia:** Even when you define clear, consistent rules across your entire project—like keeping all piece colors strictly lowercase (`"white"` / `"black"`)—an AI will "happily" ignore your existing codebase and follow its own uppercase defaults (`"WHITE"` / `"BLACK"`), introducing the most trivial, avoidable bugs into your database constraints and logic.
+* **You are the source of truth:** Treat AI as a brainstorming rubber duck, not an autopilot. Always audit generated snippets against your actual schema and naming conventions before letting them touch your files.

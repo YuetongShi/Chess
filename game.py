@@ -1,6 +1,6 @@
 from chessboard import *
 from piece import *
-from storage import *
+import storage
 
 class Game:
     def __init__(self):
