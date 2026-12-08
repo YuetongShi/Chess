@@ -38,7 +38,7 @@ Chess/
 ├── Graphics/             # Pygame visual assets (board & piece sprites)
 ├── NOTES.md              # Engineering log & debugging notes
 └── README.md             # Project documentation
-···
+```
 
 ---
 
