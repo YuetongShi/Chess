@@ -41,7 +41,7 @@ Chess/
 ## 🚀 Getting Started
 
 ### What You Need
-* **Python 3.14** (this project is built and tested on Python 3.14)
+* **A relatively new version of Python 3** (this project is built and tested on Python 3.14)
 * **Pygame** (for the game screen and graphics)
 * **Pytest** (for running the unit tests)
 
