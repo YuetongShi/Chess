@@ -10,6 +10,7 @@ A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3
 * **`chessboard.py` (In-Memory 8×8 State):** Manages the live `8x8` board matrix (`0`-indexed, mapping `(0, 0)` to `A1`), piece placement, color filtering, and king lookups.
 * **`storage.py` (SQLite Persistence Layer):** Replaces slow $O(N)$ flat-file rewrites with indexed SQLite queries (`pieces` table). Stores human-readable algebraic coordinates (`'A1'`–`'H8'`) and normalized lowercase attributes (`'white'`/`'black'`), enabling $O(1)$ lookups for special-move prerequisites (`get_has_moved`, `get_last_move`, `get_previous_position`) and atomic move rollovers (`update_move`).
 * **`game.py` (Rule Engine & State Machine):** Coordinates turn management, line-of-sight raycasting (`is_visible`), check simulation with board rollback, and end-of-game detection.
+* See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
 
 ### 2. Complete Official Chess Rules
 * **Special Moves:**
@@ -18,10 +19,9 @@ A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3
   * **Pawn Promotion:** Supports promotion to `Queen`, `Rook`, `Bishop`, or `Knight` on the final rank with atomic delete-before-insert database synchronization.
 * **Endgame Detection:** Automatically evaluates **Checkmate**, **Stalemate**, **Threefold Repetition** (via rolling 12 half-move history), and **Insufficient Material** (King vs. King).
 
-### 3. Fail-Fast Validation & Engineering Notes
+### 3. Fail-Fast Validation & Unit test
 * Every module enforces strict boundary and state checks at entry points, raising descriptive `ValueError` exceptions immediately rather than allowing silent state corruption.
-* See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
-
+* Pytest unit test is along with the code.
 
 ## 📂 Project Structure
 
