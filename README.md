@@ -21,7 +21,7 @@ A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3
 
 ### 3. Fail-Fast Validation & Unit test
 * Every module enforces strict boundary and state checks at entry points, raising descriptive `ValueError` exceptions immediately rather than allowing silent state corruption.
-* Pytest unit test is along with the code.
+* Pytest unit test is along with the original code and ensures accuracy
 
 ## 📂 Project Structure
 
