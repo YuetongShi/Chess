@@ -52,7 +52,7 @@ Chess/
 Install the libraries:
 ```
 pip install pygame pytest
-···
+```
 
 ### Run the Tests
 To check that all board and piece rules work properly:
