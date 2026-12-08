@@ -42,7 +42,7 @@ class Game:
         opponents = self.chessboard.get_pieces(opponent_color)
 
         for opp in opponents:
-            if opp.can_move(king.letter, king.num) and self.is_visible(opp.letter, opp.num, king.letter, king.num, opp):
+            if opp.can_move(king.row, king.col) and self.is_visible(opp.row, opp.col, king.row, king.col, opp):
                 return True
         return False
 
@@ -57,7 +57,6 @@ class Game:
 
         return True
 
-    # Determines whether the castling is valid, according to the King's position
     def is_valid_castling(self, row: int, col: int, dest_row: int, dest_col: int) -> bool:
         if not self.is_castling(row, col, dest_row, dest_col):
             return False
@@ -85,4 +84,236 @@ class Game:
 
         if rook_moved or king_moved:
             return False
+
+        # King cannot castle out of, through, or into check
+        if self.is_in_check(target_piece.color):
+            return False
+
+        step_col = 5 if dest_col == 6 else 3
+        for test_col in [step_col, dest_col]:
+            self.chessboard.set_piece(row, col, None)
+            self.chessboard.set_piece(row, test_col, target_piece)
+            target_piece.row, target_piece.col = row, test_col
+
+            in_check = self.is_in_check(target_piece.color)
+
+            # Restore board state
+            self.chessboard.set_piece(row, test_col, None)
+            self.chessboard.set_piece(row, col, target_piece)
+            target_piece.row, target_piece.col = row, col
+
+            if in_check:
+                return False
+
         return True
+
+    # En passant, destination is for current piece, not target piece
+    def is_enpassant(self, row: int, col: int, dest_row: int, dest_col: int) -> bool:
+        piece = self.chessboard.get_piece(row, col)
+        target = self.chessboard.get_piece(dest_row, dest_col)
+        # Must be pawn
+        if not isinstance(piece, Pawn):
+            return False
+
+        # Check diagonal direction or not
+        if abs(dest_col - col) != 1:
+            return False
+
+        if piece.color == "white":
+            # from 5 to 6, diagonally arrive at empty square
+            return dest_row - row == 1 and target is None
+        else:
+            # black from 4 to 3
+            return dest_row - row == -1 and target is None
+
+    # Must be passing by the current pawn, and have just moved
+    def is_valid_enpassant(self, row: int, col: int, dest_row: int, dest_col: int) -> bool:
+        if not self.is_enpassant(row, col, dest_row, dest_col):
+            return False
+
+        piece = self.chessboard.get_piece(row, col)
+        if not isinstance(piece, Pawn):
+            raise ValueError("Piece selected for enpassant is not a Pawn!")
+
+        # White pawn must be at 5 (4,n), black pawn at 4 (3,n)
+        if (piece.color == "white" and row != 4) or (piece.color == "black" and row != 3):
+            return False
+
+        # Same row, adjacent column, column is same as the destination
+        captured_pawn = self.chessboard.get_piece(row, dest_col)
+        if not isinstance(captured_pawn, Pawn) or captured_pawn.color == piece.color:
+            return False
+
+        captured_position = storage.to_grid_data(row, dest_col)
+        # Opponent pawn must have just moved on the previous turn
+        if storage.get_last_move(captured_position) != self.movements - 1:
+            return False
+
+        # Opponent pawn must have advanced 2 squares in a single move
+        previous_position = storage.get_previous_position(captured_position)
+        if previous_position is None:
+            return False
+        previous_row = int(previous_position[1]) - 1
+        return abs(row - previous_row) == 2
+
+    def is_valid_move(self, row: int, col: int, dest_row: int, dest_col: int) -> bool:
+        # Cannot move if it is not a valid square
+        if not (is_valid_square(row, col) and is_valid_square(dest_row, dest_col)):
+            return False
+        if row == dest_row and col == dest_col:
+            return False
+
+        # Cannot move if it is not your turn
+        piece = self.chessboard.get_piece(row, col)
+        if piece is None or piece.color != self.turn:
+            return False
+
+        # Cannot move if the destination has a piece of the same color
+        target = self.chessboard.get_piece(dest_row, dest_col)
+        if target is not None and target.color == piece.color:
+            return False
+
+        # Special move: Castling
+        if self.is_castling(row, col, dest_row, dest_col):
+            return self.is_valid_castling(row, col, dest_row, dest_col)
+
+        # Special move: En passant
+        en_passant = False
+        if self.is_enpassant(row, col, dest_row, dest_col):
+            if not self.is_valid_enpassant(row, col, dest_row, dest_col):
+                return False
+            en_passant = True
+        else:
+            # Cannot move if it is not a valid move
+            if not (piece.can_move(dest_row, dest_col) and self.is_visible(row, col, dest_row, dest_col, piece)):
+                return False
+
+        # Try the move on board to ensure player does not leave their own King in check
+        captured_ep_pawn = self.chessboard.get_piece(row, dest_col) if en_passant else None
+
+        self.chessboard.set_piece(row, col, None)
+        self.chessboard.set_piece(dest_row, dest_col, piece)
+        piece.row, piece.col = dest_row, dest_col
+        if en_passant:
+            self.chessboard.set_piece(row, dest_col, None)
+
+        leaves_king_in_check = self.is_in_check(piece.color)
+
+        # Rollback simulation
+        self.chessboard.set_piece(row, col, piece)
+        self.chessboard.set_piece(dest_row, dest_col, target)
+        piece.row, piece.col = row, col
+        if en_passant:
+            self.chessboard.set_piece(row, dest_col, captured_ep_pawn)
+
+        return not leaves_king_in_check
+
+    def has_available_move(self):
+        pieces = self.chessboard.get_pieces(self.turn)
+
+        for piece in pieces:
+            for col in range(8):
+                for row in range(8):
+                    if self.is_valid_move(piece.row, piece.col, row, col):
+                        return True
+
+        return False
+
+    def is_checkmate(self):
+        # No available move for current turn, in check, current turn lose
+        if self.is_in_check(self.turn) and not self.has_available_move():
+            self.checkmate = True
+            return True
+        return False
+
+    def is_tie(self):
+        # Repetition check
+        if len(self.last_six_rounds) == 12:
+            if (self.last_six_rounds[0:4] == self.last_six_rounds[4:8] and
+                    self.last_six_rounds[4:8] == self.last_six_rounds[8:12]):
+                self.tie = True
+                return True
+
+        # Current turn player has nowhere to go while other player is not checking
+        if not self.is_in_check(self.turn) and not self.has_available_move():
+            self.tie = True
+            return True
+
+        white_pieces = self.chessboard.get_pieces("white")
+        black_pieces = self.chessboard.get_pieces("black")
+        if len(white_pieces) == 1 and len(black_pieces) == 1:
+            self.tie = True
+            return True
+
+        return False
+
+    def apply_move(self, row: int, col: int, dest_row: int, dest_col: int, promotion_type: str = "Queen") -> None:
+        if not self.is_valid_move(row, col, dest_row, dest_col):
+            raise ValueError(f"Game: Invalid move from ({row}, {col}) to ({dest_row}, {dest_col})!")
+
+        piece = self.chessboard.get_piece(row, col)
+        target = self.chessboard.get_piece(dest_row, dest_col)
+        old_pos = storage.to_grid_data(row, col)
+        new_pos = storage.to_grid_data(dest_row, dest_col)
+
+        # 1. Special move: Castling (move both King and Rook)
+        if self.is_castling(row, col, dest_row, dest_col):
+            rook_col = 7 if dest_col == 6 else 0
+            new_rook_col = 5 if dest_col == 6 else 3
+            rook = self.chessboard.get_piece(row, rook_col)
+
+            # Move King
+            self.chessboard.set_piece(row, col, None)
+            self.chessboard.set_piece(dest_row, dest_col, piece)
+            piece.row, piece.col = dest_row, dest_col
+            storage.update_move(old_pos, new_pos, self.movements)
+
+            # Move Rook
+            old_rook_pos = storage.to_grid_data(row, rook_col)
+            new_rook_pos = storage.to_grid_data(row, new_rook_col)
+            self.chessboard.set_piece(row, rook_col, None)
+            self.chessboard.set_piece(row, new_rook_col, rook)
+            rook.row, rook.col = row, new_rook_col
+            storage.update_move(old_rook_pos, new_rook_pos, self.movements)
+
+        # 2. Special move: En passant (remove adjacent pawn, then advance pawn)
+        elif self.is_enpassant(row, col, dest_row, dest_col):
+            captured_pawn = self.chessboard.get_piece(row, dest_col)
+            captured_pos = storage.to_grid_data(row, dest_col)
+
+            captured_pawn.remove_piece()
+            storage.remove_existing_piece(captured_pos)
+
+            self.chessboard.set_piece(row, col, None)
+            self.chessboard.set_piece(dest_row, dest_col, piece)
+            piece.row, piece.col = dest_row, dest_col
+            storage.update_move(old_pos, new_pos, self.movements)
+
+        # 3. Standard move or capture
+        else:
+            if target is not None:
+                target.remove_piece()
+                storage.remove_existing_piece(new_pos)
+
+            self.chessboard.set_piece(row, col, None)
+            self.chessboard.set_piece(dest_row, dest_col, piece)
+            piece.row, piece.col = dest_row, dest_col
+            storage.update_move(old_pos, new_pos, self.movements)
+
+            # Check for Pawn Promotion after moving to the final rank
+            if isinstance(piece, Pawn) and (
+                    (piece.color == "white" and dest_row == 7) or
+                    (piece.color == "black" and dest_row == 0)
+            ):
+                piece.promotion(promotion_type)
+
+        # 4. Update move history (keep last 12 half-moves for repetition tie check)
+        self.last_six_rounds.append((row, col, dest_row, dest_col))
+        if len(self.last_six_rounds) > 12:
+            self.last_six_rounds.pop(0)
+
+        # 5. Advance turn counter, switch player, and evaluate end-of-game flags
+        self.movements += 1
+        self.turn = "black" if self.turn == "white" else "white"
+        self.is_checkmate()
+        self.is_tie()

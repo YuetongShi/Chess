@@ -150,3 +150,23 @@ def get_has_moved(current_position: str, db_path: str = "chess_storage.db") -> b
             raise ValueError("Storage: No piece found!")
 
         return row[0] == 'True'
+
+# Get the piece's previous position by its current position
+def get_previous_position(current_position: str, db_path: str = "chess_storage.db") -> str | None:
+    if len(current_position) != 2:
+        raise ValueError(f"Storage: Invalid current position '{current_position}'!")
+
+    with sqlite3.connect(db_path) as connector:
+        cursor = connector.cursor()
+        cursor.execute("""
+            SELECT previous_position
+            FROM pieces
+            WHERE current_position = ?
+        """, [current_position])
+        row = cursor.fetchone()
+
+        # Raise exception if the square is empty
+        if row is None:
+            raise ValueError(f"Storage: No piece found at position '{current_position}'!")
+
+        return row[0]
