@@ -2,6 +2,8 @@
 
 A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3`)**, and **Pygame**. Designed with strict separation of concerns, fail-fast input validation, $O(1)$ piece-state persistence, and comprehensive unit testing.
 
+### See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
+
 
 ## ✨ Key Features & Architecture
 
@@ -10,7 +12,7 @@ A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3
 * **`chessboard.py` (In-Memory 8×8 State):** Manages the live `8x8` board matrix (`0`-indexed, mapping `(0, 0)` to `A1`), piece placement, color filtering, and king lookups.
 * **`storage.py` (SQLite Persistence Layer):** Replaces slow $O(N)$ flat-file rewrites with indexed SQLite queries (`pieces` table). Stores human-readable algebraic coordinates (`'A1'`–`'H8'`) and normalized lowercase attributes (`'white'`/`'black'`), enabling $O(1)$ lookups for special-move prerequisites (`get_has_moved`, `get_last_move`, `get_previous_position`) and atomic move rollovers (`update_move`).
 * **`game.py` (Rule Engine & State Machine):** Coordinates turn management, line-of-sight raycasting (`is_visible`), check simulation with board rollback, and end-of-game detection.
-* See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
+
 
 ### 2. Complete Official Chess Rules
 * **Special Moves:**
