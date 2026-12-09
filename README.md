@@ -2,7 +2,7 @@
 
 A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3`)**, and **Pygame**. Designed with strict separation of concerns, fail-fast input validation, $O(1)$ piece-state persistence, and comprehensive unit testing.
 
-### See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
+See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
 
 
 ## ✨ Key Features & Architecture
