@@ -69,6 +69,16 @@ While reviewing `is_valid_castling()`, I stumbled across a sneaky edge case: che
 * **The fix:** Added an explicit color match (`rook.get_color() == target_piece.get_color()`) right after checking the piece type. Combined with `is_visible()` checking the full span between the King and the corner Rook (covering all three squares on queenside castling), the castling validation is now completely airtight.
 
 ---
+## The "Teleporting King" Bug in Castling & Move Validation (`piece.py` & `game.py`)
+
+* **Situation:** During endgame checkmate unit tests (`test_endgame_conditions`), a Black King cornered at `H8` `(7, 7)` with zero adjacent escape squares unexpectedly escaped to `C8` `(7, 2)`—five squares away—causing `is_checkmate()` to return `False`.
+* **Root Cause (Two-Layer Logic Gap):**
+  1. **Unconstrained Destination Whitelist in `King.can_move()`:** Castling targets were originally checked using only `(self.color, dest_row, dest_col)` without verifying the King's starting square `(self.row, self.col)`. Consequently, `King.can_move(7, 2)` returned `True` regardless of where the Black King actually stood on the board.
+  2. **Fallthrough in `Game.is_valid_move()`:** When `is_valid_move(7, 7, 7, 2)` evaluated the move, `self.is_castling(7, 7, 7, 2)` correctly returned `False` (since the King was not on `E8` `(7, 4)`). However, instead of rejecting the castling-only square, execution fell through to the standard move branch, where `King.can_move(7, 2)` returned `True` and `is_visible()` saw an empty rank—allowing a 5-square horizontal teleport.
+* **Fix:** Replaced the 3-tuple castling target check in `King.can_move()` with an explicit 5-tuple origin-to-destination whitelist `(self.color, self.row, self.col, dest_row, dest_col)` so castling geometry is strictly bound to `E1` `(0, 4)` and `E8` `(7, 4)`.
+* **Gain:** Never rely on downstream validators (`is_castling`) to compensate for overly permissive geometry in base `can_move()` methods. Always bind special-move geometry to both origin and destination coordinates, and print allowed moves immediately when an endgame assertion fails.
+
+---
 ## Never Blindly Trust AI-Generated Code 🤖⚠️
 Never paste AI-generated code into your codebase without reading and verifying every single line against your own project conventions first.
 
