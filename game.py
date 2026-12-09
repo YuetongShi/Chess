@@ -317,3 +317,33 @@ class Game:
         self.turn = "black" if self.turn == "white" else "white"
         self.is_checkmate()
         self.is_tie()
+
+def load_game():
+    new_game = Game()
+    storage.initialize_board()
+
+    while not new_game.checkmate and not new_game.tie:
+        row = int(input("Enter starting row: "))
+        col = int(input("Enter starting col: "))
+        dest_row = int(input("Enter destination row: "))
+        dest_col = int(input("Enter destination col: "))
+        piece = new_game.chessboard.get_piece(row, col)
+
+        if new_game.is_valid_move(row, col, dest_row, dest_col):
+            if isinstance(piece, Pawn) and (
+                (piece.color == "white" and dest_row == 7) or
+                (piece.color == "black" and dest_row == 0)
+            ):
+                promo_type = input("Promote to (Queen/Rook/Bishop/Knight): ")
+                new_game.apply_move(row, col, dest_row, dest_col, promotion_type=promo_type)
+            else:
+                new_game.apply_move(row, col, dest_row, dest_col)
+
+            print("Move Applied Successfully!")
+            print(new_game.last_six_rounds[-1])
+            if new_game.checkmate:
+                print("Checkmate!")
+            if new_game.tie:
+                print("Tie!")
+        else:
+            print("Move Applied Failed!")

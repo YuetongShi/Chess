@@ -48,12 +48,12 @@ class King(Piece):
             return True
 
         castling = (
-            ("white", 0, 6),  # G1
-            ("white", 0, 2),  # C1
-            ("black", 7, 6),  # G8
-            ("black", 7, 2),  # C8
+            ("white",0, 4, 0, 6),  # G1
+            ("white",0, 4, 0, 2),  # C1
+            ("black",7, 4, 7, 6),  # G8
+            ("black",7, 4, 7, 2),  # C8
         )
-        return (self.color, dest_row, dest_col) in castling
+        return (self.color, self.row, self.col,dest_row, dest_col) in castling
 
 # Queen piece, extends Piece
 class Queen(Piece):

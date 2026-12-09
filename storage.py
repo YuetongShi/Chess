@@ -18,7 +18,7 @@ def initialize_board(db_path: str = "chess_storage.db"):
             CREATE TABLE IF NOT EXISTS pieces (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,                            -- e.g., 'Pawn', 'Rook', 'King'
-                color TEXT NOT NULL CHECK (color IN ('WHITE', "BLACK')),
+                color TEXT NOT NULL CHECK (color IN ('white', "black')),
                 initial_position TEXT NOT NULL,                -- Grid format from to_grid_data, e.g., 'A1'
                 previous_position TEXT DEFAULT NULL,           -- NULL if the piece has not moved yet
                 current_position TEXT NOT NULL,                -- Current grid position, e.g., 'E4'
