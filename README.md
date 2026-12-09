@@ -24,38 +24,39 @@ A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3
 * Pytest unit test is along with the original code and ensures accuracy
 
 ## 📂 Project Structure
-
-```text
+```
 Chess/
 ├── piece.py              # Piece base class & subclasses (King, Queen, Rook, Bishop, Knight, Pawn)
 ├── chessboard.py         # 8x8 ChessBoard state management & initial setup
-├── game.py               # Core rule engine, move validation, special moves & endgame checks
+├── game.py               # Core rule engine, move validation, special moves, endgame checks & CLI load_game()
 ├── storage.py            # SQLite database initialization, atomic updates & state queries
 ├── piece_test.py         # Pytest suite for piece movement, validation & promotion
 ├── chessboard_test.py    # Pytest suite for board initialization, lookups & boundaries
-├── Graphics/             # Pygame visual assets (board & piece sprites)
+├── game_test.py          # Pytest suite for rule engine, special moves, endgame states & load_game()
+├── Graphics/             # Piece sprite assets
 ├── NOTES.md              # Engineering log & debugging notes
 └── README.md             # Project documentation
 ```
 
 ## 🚀 Getting Started
-
 ### What You Need
-* **A relatively new version of Python 3** (this project is built and tested on Python 3.14)
-* **Pygame** (for the game screen and graphics)
-* **Pytest** (for running the unit tests)
+* Python 3.10+ (built and tested on Python 3.14; uses standard library sqlite3 with zero external runtime dependencies)
 
-Install the libraries:
-```
-pip install pygame pytest
-```
+* Pytest (for running the unit test suites)
 
+### Install pytest:
+
+```
+pip install pytest
+```
 ### Run the Tests
-To check that all board and piece rules work properly:
+To verify all board, piece, rule engine, and endgame conditions:
 ```
 pytest
 ```
 ### Run the Game
+Start an interactive terminal session via `load_game()` in `game.py`:
+
 ```
-python gameplay.py
+python -c "from game import load_game; load_game()"
 ```
