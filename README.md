@@ -2,7 +2,8 @@
 
 A complete, rule-accurate Chess engine built with **Python**, **SQLite (`sqlite3`)**, and **Pygame**. Designed with strict separation of concerns, fail-fast input validation, $O(1)$ piece-state persistence, and comprehensive unit testing.
 
-See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
+> **Note:** Since GitHub Pages only hosts static files and cannot execute a Python backend, for a full gameplay demo in **JavaScript + JSON** with completely the same features, **[see here](https://yuetongshi.github.io/ChessGame/board.html)** (Repo: [ChessGame](https://github.com/YuetongShi/ChessGame)).
+> See [Developer's Notes](NOTES.md) for detailed architectural decisions, SQLite parameter traps, and edge-case debugging logs.
 
 
 ## ✨ Key Features & Architecture
